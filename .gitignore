@@ -1,0 +1,27 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+logs/
+
+# Local DB / Docker data
+pgdata/
+*.db
+*.sqlite

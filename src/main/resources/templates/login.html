@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Course Progress Tracking System</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="container auth-container">
+    <h1>Sign In</h1>
+    <p class="subtitle">Course Progress Tracking System</p>
+
+    <div class="alert alert-success" th:if="${param.setupSuccess}">
+        Account created successfully. Please sign in.
+    </div>
+    <div class="alert alert-info" th:if="${param.logout}">
+        You have been signed out.
+    </div>
+    <div class="alert alert-error" th:if="${loginError}" th:text="${loginError}">
+        Invalid username or password
+    </div>
+
+    <form th:action="@{/login}" th:object="${loginForm}" method="post" novalidate>
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input id="username" type="text" th:field="*{username}" autocomplete="username" required>
+            <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" type="password" th:field="*{password}" autocomplete="current-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+        </div>
+
+        <button type="submit" class="btn-primary">Sign In</button>
+    </form>
+</main>
+</body>
+</html>

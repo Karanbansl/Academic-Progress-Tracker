@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/course_tracker
+    username: course_tracker_user
+    password: local_dev_pw
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    secret: test-secret-key-for-local-tests-only-do-not-commit
+    expiration-ms: 3600000
+    cookie-name: cpt_auth_test
+    cookie-secure: false

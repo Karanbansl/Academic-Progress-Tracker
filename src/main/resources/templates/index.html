@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${appName}">Course Progress Tracking System</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="container">
+    <header class="top-bar">
+        <h1 th:text="${appName}">Course Progress Tracking System</h1>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn-secondary">Sign Out</button>
+        </form>
+    </header>
+    <p>You are signed in. Dashboard and course modules will be built in upcoming milestones.</p>
+</main>
+</body>
+</html>
