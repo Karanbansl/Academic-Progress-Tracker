@@ -3,16 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Course Progress Tracking System</title>
+    <title>Sign In – Course Progress Tracker</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
-<main class="container auth-container">
-    <h1>Sign In</h1>
-    <p class="subtitle">Course Progress Tracking System</p>
+<body class="auth-page">
+<main class="auth-card">
+    <div class="auth-logo">
+        <div class="auth-logo-icon">📚</div>
+        <span class="auth-logo-text">Course Progress<br>Tracker</span>
+    </div>
+
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to continue tracking your progress.</p>
 
     <div class="alert alert-success" th:if="${param.setupSuccess}">
-        Account created successfully. Please sign in.
+        ✅ Account created successfully. Please sign in.
     </div>
     <div class="alert alert-info" th:if="${param.logout}">
         You have been signed out.
@@ -24,17 +29,19 @@
     <form th:action="@{/login}" th:object="${loginForm}" method="post" novalidate>
         <div class="form-group">
             <label for="username">Username</label>
-            <input id="username" type="text" th:field="*{username}" autocomplete="username" required>
+            <input id="username" type="text" th:field="*{username}" autocomplete="username"
+                   placeholder="Enter your username" required>
             <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
         </div>
 
         <div class="form-group">
             <label for="password">Password</label>
-            <input id="password" type="password" th:field="*{password}" autocomplete="current-password" required>
+            <input id="password" type="password" th:field="*{password}" autocomplete="current-password"
+                   placeholder="Enter your password" required>
             <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
         </div>
 
-        <button type="submit" class="btn-primary">Sign In</button>
+        <button type="submit" class="btn-primary full" style="margin-top:.25rem">Sign In</button>
     </form>
 </main>
 </body>

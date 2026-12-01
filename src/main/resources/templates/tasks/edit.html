@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Task – Course Progress Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar('tasks')}"></div>
+
+<main class="app-layout">
+    <div class="page-header">
+        <h1 class="page-title">Edit Task</h1>
+        <a th:href="@{/tasks}" class="btn-secondary">← Back to Tasks</a>
+    </div>
+
+    <div class="card" style="max-width:760px">
+        <form th:action="@{/tasks/{id}/edit(id=${task.id})}" th:object="${taskForm}" method="post" novalidate>
+            <div class="form-row">
+                <div class="form-group flex-2">
+                    <label for="title">Title</label>
+                    <input id="title" type="text" th:field="*{title}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="courseId">Course</label>
+                    <select id="courseId" th:field="*{courseId}" required>
+                        <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.name}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('courseId')}" th:errors="*{courseId}"></span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="type">Type</label>
+                    <select id="type" th:field="*{type}">
+                        <option th:each="t : ${taskTypes}" th:value="${t}" th:text="${t}"></option>
+                    </select>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="priority">Priority</label>
+                    <select id="priority" th:field="*{priority}">
+                        <option th:each="p : ${taskPriorities}" th:value="${p}" th:text="${p}"></option>
+                    </select>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="status">Status</label>
+                    <select id="status" th:field="*{status}">
+                        <option th:each="s : ${taskStatuses}" th:value="${s}" th:text="${s}"></option>
+                    </select>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="dueAt">Due Date &amp; Time</label>
+                    <input id="dueAt" type="datetime-local" th:field="*{dueAt}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('dueAt')}" th:errors="*{dueAt}"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description (optional)</label>
+                <textarea id="description" th:field="*{description}" rows="2"></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="marksObtained">Marks Obtained (optional)</label>
+                    <input id="marksObtained" type="number" step="0.01" min="0" th:field="*{marksObtained}">
+                    <span class="field-error" th:if="${#fields.hasErrors('marksObtained')}" th:errors="*{marksObtained}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="maximumMarks">Max Marks (optional)</label>
+                    <input id="maximumMarks" type="number" step="0.01" min="0.01" th:field="*{maximumMarks}">
+                    <span class="field-error" th:if="${#fields.hasErrors('maximumMarks')}" th:errors="*{maximumMarks}"></span>
+                </div>
+            </div>
+
+            <div class="item-actions">
+                <button type="submit" class="btn-primary">Save Changes</button>
+                <a class="btn-secondary" th:href="@{/tasks}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${course.name} + ' – Course Progress Tracker'">Course Details</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar('courses')}"></div>
+
+<main class="app-layout">
+    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
+
+    <!-- Course Header -->
+    <div class="card">
+        <div class="page-header" style="margin-bottom:0">
+            <div>
+                <div style="display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.4rem">
+                    <h1 class="page-title" style="margin-bottom:0" th:text="${course.name}">Course Name</h1>
+                    <span class="badge" th:text="${course.progressMode}">EQUAL</span>
+                    <span class="badge badge-muted" th:if="${course.archived}">ARCHIVED</span>
+                </div>
+                <p class="item-desc" th:if="${course.description != null}" th:text="${course.description}"></p>
+            </div>
+            <div class="item-actions">
+                <a class="btn-secondary" th:href="@{/courses/{id}/edit(id=${course.id})}">✏️ Edit</a>
+                <form th:action="@{/courses/{id}/archive(id=${course.id})}" method="post" class="inline-form">
+                    <button type="submit" class="btn-secondary"
+                            th:text="${course.archived} ? 'Unarchive' : 'Archive'">Archive</button>
+                </form>
+                <form th:action="@{/courses/{id}/delete(id=${course.id})}" method="post" class="inline-form"
+                      onsubmit="return confirm('Delete this course and all its modules and topics? This cannot be undone.');">
+                    <button type="submit" class="btn-danger">🗑️ Delete</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-summary" th:if="${progress != null}">
+            <div th:if="${progress.available}">
+                <div class="progress-header">
+                    <span th:text="'Progress — ' + ${progress.completedTopics} + ' / ' + ${progress.totalTopics} + ' topics completed'"></span>
+                    <strong th:text="${progress.percentage} + '%'">0.0%</strong>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" th:style="'width: ' + ${progress.percentage} + '%;'"></div>
+                </div>
+            </div>
+            <div class="alert alert-warn" th:if="${!progress.available}" style="margin-top:.75rem">
+                <strong>Weighted progress unavailable:</strong>
+                <span th:text="${progress.missingWeightCount} + ' topic(s) need a positive weight: ' + ${#strings.listJoin(progress.missingWeightTopics, ', ')}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Module -->
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:1rem">➕ Add Module</h2>
+        <form th:action="@{/courses/{courseId}/modules(courseId=${course.id})}" th:object="${moduleForm}" method="post"
+              class="inline-add-form">
+            <input type="text" th:field="*{title}" placeholder="Module title" required>
+            <input type="text" th:field="*{description}" placeholder="Optional description">
+            <button type="submit" class="btn-primary">Add Module</button>
+        </form>
+    </div>
+
+    <!-- Empty modules -->
+    <div class="card" th:if="${#lists.isEmpty(modules)}">
+        <p class="empty-state">No modules yet. Add a module above to organize your topics.</p>
+    </div>
+
+    <!-- Modules -->
+    <div class="card" th:each="module : ${modules}">
+        <div class="top-bar">
+            <div>
+                <h2 th:text="${module.title}">Module Title</h2>
+                <p class="item-desc" th:if="${module.description != null}" th:text="${module.description}"></p>
+            </div>
+            <div class="item-actions">
+                <form th:action="@{/modules/{id}/move(id=${module.id})}" method="post" class="inline-form">
+                    <input type="hidden" name="direction" value="-1">
+                    <button type="submit" class="btn-secondary" title="Move up">↑</button>
+                </form>
+                <form th:action="@{/modules/{id}/move(id=${module.id})}" method="post" class="inline-form">
+                    <input type="hidden" name="direction" value="1">
+                    <button type="submit" class="btn-secondary" title="Move down">↓</button>
+                </form>
+                <form th:action="@{/modules/{id}/delete(id=${module.id})}" method="post" class="inline-form"
+                      onsubmit="return confirm('Delete this module and all its topics?');">
+                    <button type="submit" class="btn-danger">Delete Module</button>
+                </form>
+            </div>
+        </div>
+
+        <details class="edit-toggle">
+            <summary>Edit module</summary>
+            <form th:action="@{/modules/{id}/edit(id=${module.id})}" method="post" class="inline-add-form" style="margin-top:.6rem">
+                <input type="text" name="title" th:value="${module.title}" required>
+                <input type="text" name="description" th:value="${module.description}" placeholder="Description">
+                <button type="submit" class="btn-secondary">Save</button>
+            </form>
+        </details>
+
+        <!-- Topics -->
+        <ul class="item-list" th:with="topics=${topicsByModuleId[module.id]}">
+            <li class="empty-state" th:if="${#lists.isEmpty(topics)}" style="padding:.75rem 0; text-align:left">
+                No topics in this module yet.
+            </li>
+            <li class="item-row" th:each="topic : ${topics}">
+                <div class="item-main">
+                    <strong th:text="${topic.title}">Topic Title</strong>
+                    <div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.3rem; align-items:center">
+                        <span class="badge" th:text="${topic.status}">NOT_STARTED</span>
+                        <span class="badge badge-muted" th:if="${topic.weight != null}"
+                              th:text="'Weight: ' + ${topic.weight}"></span>
+                        <span class="badge badge-warn"
+                              th:if="${course.progressMode.name() == 'WEIGHTED' and topic.weight == null}">Missing weight</span>
+                    </div>
+                    <p class="item-desc" th:if="${topic.description != null}" th:text="${topic.description}"></p>
+
+                    <details class="edit-toggle">
+                        <summary>Edit topic</summary>
+                        <form th:action="@{/topics/{id}/edit(id=${topic.id})}" method="post"
+                              class="inline-add-form" style="margin-top:.6rem">
+                            <input type="text" name="title" th:value="${topic.title}" required>
+                            <input type="text" name="description" th:value="${topic.description}" placeholder="Description">
+                            <input type="number" step="0.01" min="0.01" name="weight" th:value="${topic.weight}" placeholder="Weight">
+                            <select name="status">
+                                <option th:each="st : ${topicStatuses}" th:value="${st}" th:text="${st}"
+                                        th:selected="${st == topic.status}"></option>
+                            </select>
+                            <button type="submit" class="btn-secondary">Save</button>
+                        </form>
+                    </details>
+                </div>
+                <div class="item-actions">
+                    <form th:action="@{/topics/{id}/status(id=${topic.id})}" method="post" class="inline-form">
+                        <select name="status" onchange="this.form.submit()" aria-label="Topic status">
+                            <option th:each="st : ${topicStatuses}" th:value="${st}" th:text="${st}"
+                                    th:selected="${st == topic.status}"></option>
+                        </select>
+                    </form>
+                    <form th:action="@{/topics/{id}/move(id=${topic.id})}" method="post" class="inline-form">
+                        <input type="hidden" name="direction" value="-1">
+                        <button type="submit" class="btn-secondary" title="Move up">↑</button>
+                    </form>
+                    <form th:action="@{/topics/{id}/move(id=${topic.id})}" method="post" class="inline-form">
+                        <input type="hidden" name="direction" value="1">
+                        <button type="submit" class="btn-secondary" title="Move down">↓</button>
+                    </form>
+                    <form th:action="@{/topics/{id}/delete(id=${topic.id})}" method="post" class="inline-form">
+                        <button type="submit" class="btn-danger">Delete</button>
+                    </form>
+                </div>
+            </li>
+        </ul>
+
+        <!-- Add Topic -->
+        <form th:action="@{/modules/{moduleId}/topics(moduleId=${module.id})}" method="post"
+              class="inline-add-form add-topic-form">
+            <input type="text" name="title" placeholder="New topic title" required>
+            <input type="number" step="0.01" min="0.01" name="weight" placeholder="Weight (optional)">
+            <button type="submit" class="btn-primary">Add Topic</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

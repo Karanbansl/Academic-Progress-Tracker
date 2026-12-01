@@ -7,14 +7,185 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<main class="container">
-    <header class="top-bar">
-        <h1 th:text="${appName}">Course Progress Tracking System</h1>
-        <form th:action="@{/logout}" method="post">
-            <button type="submit" class="btn-secondary">Sign Out</button>
-        </form>
-    </header>
-    <p>You are signed in. Dashboard and course modules will be built in upcoming milestones.</p>
+<div th:replace="~{fragments/nav :: navbar('dashboard')}"></div>
+
+<main class="app-layout">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Your study overview at a glance</p>
+        </div>
+        <a th:href="@{/study}" class="btn-primary">⏱️ &nbsp;Start Studying</a>
+    </div>
+
+    <!-- ── Stat Cards ── -->
+    <div class="stats-grid">
+        <div class="stat-card card-blue">
+            <span class="stat-label">Overall Progress</span>
+            <span class="stat-value blue" th:text="${dashboard.overallProgress.percentage} + '%'">0.0%</span>
+            <span class="stat-sub"
+                  th:text="'across ' + ${dashboard.overallProgress.includedCourseCount} + ' of ' + ${dashboard.overallProgress.activeCourseCount} + ' active course(s)'">
+            </span>
+            <p class="field-error" th:if="${dashboard.overallProgress.unavailableCourseCount > 0}"
+               th:text="${dashboard.overallProgress.unavailableCourseCount} + ' course(s) missing weights.'"></p>
+        </div>
+
+        <div class="stat-card card-cyan">
+            <span class="stat-label">Weekly Goal</span>
+            <div th:if="${dashboard.weeklyGoal.goalSet}">
+                <span class="stat-value cyan" th:text="${dashboard.weeklyGoal.completionPercent} + '%'">0%</span>
+                <span class="stat-sub"
+                      th:text="${dashboard.weeklyGoal.actualMinutes} + ' / ' + ${dashboard.weeklyGoal.targetMinutes} + ' min'"></span>
+                <div class="progress-track" style="margin-top:.6rem">
+                    <div class="progress-fill" th:style="'width: ' + ${dashboard.weeklyGoal.cappedPercent} + '%'"></div>
+                </div>
+            </div>
+            <div th:if="${!dashboard.weeklyGoal.goalSet}">
+                <span class="stat-value cyan" th:text="${dashboard.weeklyGoal.actualMinutes} + 'm'">0m</span>
+                <span class="stat-sub">logged this week &nbsp;·&nbsp;
+                    <a th:href="@{/goals}">Set a goal</a>
+                </span>
+            </div>
+        </div>
+
+        <div class="stat-card card-green">
+            <span class="stat-label">Study Streak</span>
+            <span class="stat-value green" th:text="${dashboard.streak.currentStreak} + 'd'">0d</span>
+            <span class="stat-sub"
+                  th:text="'Longest: ' + ${dashboard.streak.longestStreak} + 'd  ·  Total: ' + ${dashboard.totalStudyMinutes} + ' min'"></span>
+        </div>
+
+        <div class="stat-card card-amber">
+            <span class="stat-label">Upcoming Tasks</span>
+            <span class="stat-value amber" th:text="${#lists.size(dashboard.upcomingTasks)}">0</span>
+            <span class="stat-sub">due in the next 7 days &nbsp;·&nbsp;
+                <a th:href="@{/tasks}">View all</a>
+            </span>
+        </div>
+    </div>
+
+    <!-- ── Last 7 Days Bar Chart ── -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">📈 Last 7 Days Study Time</h2>
+        </div>
+        <div class="bar-chart">
+            <div class="bar-col" th:each="pt : ${dashboard.last7DaysChart}">
+                <span class="bar-value" th:text="${pt.minutes} + 'm'">0m</span>
+                <div class="bar-track">
+                    <div class="bar-fill" th:style="'height: ' + ${pt.heightPercent} + '%'"></div>
+                </div>
+                <span class="bar-label" th:text="${pt.label}">Mon</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Active Courses ── -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🎓 Active Courses</h2>
+            <a th:href="@{/courses}" class="btn-secondary text-sm">Manage Courses</a>
+        </div>
+        <p class="empty-state" th:if="${#lists.isEmpty(dashboard.activeCourses)}">
+            No active courses yet. <a th:href="@{/courses}">Create a course</a> to start tracking progress.
+        </p>
+        <table th:if="${!#lists.isEmpty(dashboard.activeCourses)}" class="data-table">
+            <thead>
+            <tr>
+                <th>Course</th>
+                <th>Progress</th>
+                <th>Study Time</th>
+                <th>Projected Finish</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${dashboard.activeCourses}">
+                <td><a th:href="@{/courses/{id}(id=${item.course.id})}" th:text="${item.course.name}">Course</a></td>
+                <td>
+                    <div th:if="${item.progress.available}">
+                        <div class="progress-header">
+                            <span th:text="${item.progress.percentage} + '%'"></span>
+                            <span th:text="${item.progress.completedTopics} + '/' + ${item.progress.totalTopics} + ' topics'"></span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill green"
+                                 th:style="'width: ' + ${item.progress.percentage} + '%'"></div>
+                        </div>
+                    </div>
+                    <span class="badge badge-warn" th:if="${!item.progress.available}"
+                          th:text="${item.progress.missingWeightCount} + ' topic(s) missing weight'"></span>
+                </td>
+                <td th:text="${item.studyMinutes} + ' min'">0 min</td>
+                <td>
+                    <span th:if="${item.projectedFinishDate != null}" th:text="${item.projectedFinishDate}"></span>
+                    <span class="text-faint text-sm" th:if="${item.projectedFinishDate == null}">Insufficient history</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ── Overdue & Upcoming Tasks ── -->
+    <div class="two-col">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">🔴 Overdue Tasks</h2>
+                <a th:href="@{/tasks}" class="btn-secondary text-sm">View all</a>
+            </div>
+            <p class="empty-state" th:if="${#lists.isEmpty(dashboard.overdueTasks)}">No overdue tasks. 🎉</p>
+            <ul class="simple-list" th:if="${!#lists.isEmpty(dashboard.overdueTasks)}">
+                <li th:each="tv : ${dashboard.overdueTasks}">
+                    <span class="task-title" th:text="${tv.task.title}">Task</span>
+                    <span class="task-meta"
+                          th:text="${tv.task.course.name} + ' · due ' + ${#temporals.format(tv.localDueAt, 'MMM d, HH:mm')}"></span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📅 Upcoming Tasks</h2>
+                <a th:href="@{/tasks}" class="btn-secondary text-sm">Add task</a>
+            </div>
+            <p class="empty-state" th:if="${#lists.isEmpty(dashboard.upcomingTasks)}">No upcoming tasks.</p>
+            <ul class="simple-list" th:if="${!#lists.isEmpty(dashboard.upcomingTasks)}">
+                <li th:each="tv : ${dashboard.upcomingTasks}">
+                    <span class="task-title" th:text="${tv.task.title}">Task</span>
+                    <span class="task-meta"
+                          th:text="${tv.task.course.name} + ' · due ' + ${#temporals.format(tv.localDueAt, 'MMM d, HH:mm')}"></span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ── Recent Study Sessions ── -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🕐 Recent Study Sessions</h2>
+            <a th:href="@{/study}" class="btn-secondary text-sm">View all</a>
+        </div>
+        <p class="empty-state" th:if="${#lists.isEmpty(dashboard.recentSessions)}">
+            No study sessions yet. <a th:href="@{/study}">Start studying</a>.
+        </p>
+        <table th:if="${!#lists.isEmpty(dashboard.recentSessions)}" class="data-table">
+            <thead>
+            <tr>
+                <th>Started</th>
+                <th>Course</th>
+                <th>Duration</th>
+                <th>Source</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sv : ${dashboard.recentSessions}">
+                <td th:text="${#temporals.format(sv.localStartedAt, 'MMM d, HH:mm')}">Nov 29 10:00</td>
+                <td th:text="${sv.session.course.name}">Course</td>
+                <td th:text="${sv.formattedDuration}">30m</td>
+                <td><span class="badge badge-muted" th:text="${sv.session.source}">MANUAL</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>

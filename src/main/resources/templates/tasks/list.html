@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks – Course Progress Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar('tasks')}"></div>
+
+<main class="app-layout">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Academic Tasks</h1>
+            <p class="page-subtitle">Assignments, exams, projects and more</p>
+        </div>
+    </div>
+
+    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
+
+    <!-- Add Task -->
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:1rem">➕ Add Task</h2>
+        <p class="empty-state" th:if="${#lists.isEmpty(courses)}">
+            Create a <a th:href="@{/courses}">course</a> first before adding tasks.
+        </p>
+        <form th:if="${!#lists.isEmpty(courses)}" th:action="@{/tasks}" th:object="${taskForm}" method="post" novalidate>
+            <div class="form-row">
+                <div class="form-group flex-2">
+                    <label for="title">Title</label>
+                    <input id="title" type="text" th:field="*{title}" placeholder="Task title" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="courseId">Course</label>
+                    <select id="courseId" th:field="*{courseId}" required>
+                        <option value="">Select course...</option>
+                        <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.name}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('courseId')}" th:errors="*{courseId}"></span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="type">Type</label>
+                    <select id="type" th:field="*{type}">
+                        <option th:each="t : ${taskTypes}" th:value="${t}" th:text="${t}"></option>
+                    </select>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="priority">Priority</label>
+                    <select id="priority" th:field="*{priority}">
+                        <option th:each="p : ${taskPriorities}" th:value="${p}" th:text="${p}"></option>
+                    </select>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="status">Status</label>
+                    <select id="status" th:field="*{status}">
+                        <option th:each="s : ${taskStatuses}" th:value="${s}" th:text="${s}"></option>
+                    </select>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="dueAt">Due Date &amp; Time</label>
+                    <input id="dueAt" type="datetime-local" th:field="*{dueAt}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('dueAt')}" th:errors="*{dueAt}"></span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group flex-2">
+                    <label for="description">Description (optional)</label>
+                    <input id="description" type="text" th:field="*{description}" placeholder="Short description">
+                    <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="marksObtained">Marks Obtained</label>
+                    <input id="marksObtained" type="number" step="0.01" min="0" th:field="*{marksObtained}"
+                           placeholder="optional">
+                    <span class="field-error" th:if="${#fields.hasErrors('marksObtained')}" th:errors="*{marksObtained}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="maximumMarks">Max Marks</label>
+                    <input id="maximumMarks" type="number" step="0.01" min="0.01" th:field="*{maximumMarks}"
+                           placeholder="optional">
+                    <span class="field-error" th:if="${#fields.hasErrors('maximumMarks')}" th:errors="*{maximumMarks}"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary">Add Task</button>
+        </form>
+    </div>
+
+    <!-- Filter + Task List -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">✅ Task List</h2>
+        </div>
+
+        <!-- Filters -->
+        <form th:action="@{/tasks}" method="get" class="inline-add-form" style="margin-bottom:1rem">
+            <select name="courseId" aria-label="Filter by course">
+                <option value="">All Courses</option>
+                <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.name}"
+                        th:selected="${selectedCourseId != null and selectedCourseId == c.id}"></option>
+            </select>
+            <select name="status" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                <option th:each="s : ${taskStatuses}" th:value="${s}" th:text="${s}"
+                        th:selected="${selectedStatus != null and selectedStatus == s}"></option>
+            </select>
+            <select name="type" aria-label="Filter by type">
+                <option value="">All Types</option>
+                <option th:each="t : ${taskTypes}" th:value="${t}" th:text="${t}"
+                        th:selected="${selectedType != null and selectedType == t}"></option>
+            </select>
+            <label style="display:flex; align-items:center; gap:.35rem; font-size:.88rem; color:var(--color-text-muted)">
+                <input type="checkbox" name="overdueOnly" value="true" th:checked="${overdueOnly}"
+                       style="width:auto; margin:0">
+                Overdue only
+            </label>
+            <button type="submit" class="btn-secondary">Filter</button>
+            <a th:href="@{/tasks}" class="btn-secondary">Reset</a>
+        </form>
+
+        <p class="empty-state" th:if="${#lists.isEmpty(tasks)}">No tasks match the current filter.</p>
+
+        <ul class="item-list" th:if="${!#lists.isEmpty(tasks)}">
+            <li class="item-row" th:each="tv : ${tasks}">
+                <div class="item-main">
+                    <strong th:text="${tv.task.title}">Task Title</strong>
+                    <div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.3rem; align-items:center">
+                        <span class="badge" th:text="${tv.task.type}">ASSIGNMENT</span>
+                        <span class="badge badge-muted" th:text="${tv.task.priority}">MEDIUM</span>
+                        <span class="badge"
+                              th:classappend="${tv.task.status.name() == 'COMPLETED'} ? ' badge-success' : ''"
+                              th:text="${tv.task.status}">PENDING</span>
+                        <span class="badge badge-danger" th:if="${tv.overdue}">OVERDUE</span>
+                    </div>
+                    <p class="item-desc">
+                        <span th:text="${tv.task.course.name}">Course</span>
+                        &middot; Due <span th:text="${#temporals.format(tv.localDueAt, 'MMM d, HH:mm')}"></span>
+                        <span th:if="${tv.task.maximumMarks != null}"
+                              th:text="' · Marks: ' + ${tv.task.marksObtained} + ' / ' + ${tv.task.maximumMarks}"></span>
+                    </p>
+                    <p class="item-desc" th:if="${tv.task.description != null}" th:text="${tv.task.description}"></p>
+                </div>
+                <div class="item-actions">
+                    <form th:if="${tv.task.status.name() != 'COMPLETED'}"
+                          th:action="@{/tasks/{id}/complete(id=${tv.task.id})}" method="post" class="inline-form">
+                        <button type="submit" class="btn-success">✓ Done</button>
+                    </form>
+                    <a class="btn-secondary" th:href="@{/tasks/{id}/edit(id=${tv.task.id})}">Edit</a>
+                    <form th:action="@{/tasks/{id}/delete(id=${tv.task.id})}" method="post" class="inline-form">
+                        <button type="submit" class="btn-danger">Delete</button>
+                    </form>
+                </div>
+            </li>
+        </ul>
+    </div>
+</main>
+</body>
+</html>

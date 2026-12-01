@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="sidebar" th:fragment="navbar(activePage)">
+    <!-- Brand -->
+    <a class="sidebar-brand" th:href="@{/}">
+        <div class="sidebar-brand-icon">📚</div>
+        <span class="sidebar-brand-text">Course Progress<br>Tracker</span>
+    </a>
+
+    <span class="sidebar-label">Menu</span>
+
+    <a class="nav-link" th:href="@{/}"
+       th:classappend="${activePage == 'dashboard'} ? ' active' : ''">
+        <span class="nav-icon">🏠</span> Dashboard
+    </a>
+    <a class="nav-link" th:href="@{/courses}"
+       th:classappend="${activePage == 'courses'} ? ' active' : ''">
+        <span class="nav-icon">🎓</span> Courses
+    </a>
+    <a class="nav-link" th:href="@{/tasks}"
+       th:classappend="${activePage == 'tasks'} ? ' active' : ''">
+        <span class="nav-icon">✅</span> Tasks
+    </a>
+    <a class="nav-link" th:href="@{/study}"
+       th:classappend="${activePage == 'study'} ? ' active' : ''">
+        <span class="nav-icon">⏱️</span> Study
+    </a>
+    <a class="nav-link" th:href="@{/goals}"
+       th:classappend="${activePage == 'goals'} ? ' active' : ''">
+        <span class="nav-icon">🎯</span> Goals
+    </a>
+
+    <!-- Footer / Sign out -->
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn-signout">
+                <span class="nav-icon">🚪</span> Sign Out
+            </button>
+        </form>
+    </div>
+</aside>
+</body>
+</html>

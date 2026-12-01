@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Tracker – Course Progress Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar('study')}"></div>
+
+<main class="app-layout">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Study Tracker</h1>
+            <p class="page-subtitle">Start a timer or log a manual session</p>
+        </div>
+    </div>
+
+    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
+
+    <!-- Timer Section -->
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:1rem">⏱️ Study Timer</h2>
+
+        <!-- Active timer display -->
+        <div th:if="${activeTimer != null}">
+            <div class="timer-display">
+                <span class="timer-clock" th:text="${activeTimer.formattedElapsed}">0:00:00</span>
+                <span class="timer-status"
+                      th:classappend="${activeTimer.timerState.status.name() == 'PAUSED'} ? ' paused' : ''"
+                      th:text="${activeTimer.timerState.status}">RUNNING</span>
+                <p class="text-muted text-sm">
+                    <strong th:text="${activeTimer.timerState.course.name}">Course</strong>
+                    <span th:if="${activeTimer.timerState.topic != null}">
+                        &mdash; <span th:text="${activeTimer.timerState.topic.title}">Topic</span>
+                    </span>
+                </p>
+            </div>
+            <div class="timer-actions">
+                <form th:if="${activeTimer.timerState.status.name() == 'RUNNING'}"
+                      th:action="@{/study/timer/pause}" method="post" class="inline-form">
+                    <button type="submit" class="btn-secondary">⏸ Pause</button>
+                </form>
+                <form th:if="${activeTimer.timerState.status.name() == 'PAUSED'}"
+                      th:action="@{/study/timer/resume}" method="post" class="inline-form">
+                    <button type="submit" class="btn-primary">▶ Resume</button>
+                </form>
+                <form th:action="@{/study/timer/stop}" method="post" class="inline-form">
+                    <button type="submit" class="btn-danger">⏹ Stop &amp; Save</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Start timer form -->
+        <div th:if="${activeTimer == null}">
+            <p class="empty-state" th:if="${#lists.isEmpty(courses)}">
+                Create a <a th:href="@{/courses}">course</a> first before starting a timer.
+            </p>
+            <form th:if="${!#lists.isEmpty(courses)}" th:action="@{/study/timer/start}" method="post">
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="timerCourseId">Course</label>
+                        <select id="timerCourseId" name="courseId" required>
+                            <option value="">Select course...</option>
+                            <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.name}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="timerTopicId">Topic (optional)</label>
+                        <select id="timerTopicId" name="topicId">
+                            <option value="">None</option>
+                            <option th:each="t : ${topics}" th:value="${t.id}"
+                                    th:text="${t.module.course.name + ' — ' + t.title}"></option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">▶ Start Timer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manual Session Log -->
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:1rem">📝 Log Manual Session</h2>
+        <p class="empty-state" th:if="${#lists.isEmpty(courses)}">
+            Create a <a th:href="@{/courses}">course</a> first before logging sessions.
+        </p>
+        <form th:if="${!#lists.isEmpty(courses)}" th:action="@{/study/manual}" th:object="${manualSessionForm}"
+              method="post" novalidate>
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="courseId">Course</label>
+                    <select id="courseId" th:field="*{courseId}" required>
+                        <option value="">Select course...</option>
+                        <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.name}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('courseId')}" th:errors="*{courseId}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="topicId">Topic (optional)</label>
+                    <select id="topicId" th:field="*{topicId}">
+                        <option value="">None</option>
+                        <option th:each="t : ${topics}" th:value="${t.id}"
+                                th:text="${t.module.course.name + ' — ' + t.title}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('topicId')}" th:errors="*{topicId}"></span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="startedAt">Started At</label>
+                    <input id="startedAt" type="datetime-local" th:field="*{startedAt}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('startedAt')}" th:errors="*{startedAt}"></span>
+                </div>
+                <div class="form-group flex-1">
+                    <label for="durationMinutes">Duration (minutes)</label>
+                    <input id="durationMinutes" type="number" min="1" th:field="*{durationMinutes}"
+                           placeholder="e.g. 45" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('durationMinutes')}" th:errors="*{durationMinutes}"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Notes (optional)</label>
+                <textarea id="notes" rows="2" th:field="*{notes}" placeholder="What did you study?"></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}"></span>
+            </div>
+
+            <button type="submit" class="btn-primary">Log Session</button>
+        </form>
+    </div>
+
+    <!-- Session History -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🕐 Session History</h2>
+            <span class="badge badge-muted" style="font-size:.85rem; padding:.25rem .75rem"
+                  th:text="'Total: ' + ${totalStudyTime}">Total: 0m</span>
+        </div>
+
+        <p class="empty-state" th:if="${#lists.isEmpty(sessions)}">No study sessions recorded yet.</p>
+
+        <table th:if="${!#lists.isEmpty(sessions)}" class="data-table">
+            <thead>
+            <tr>
+                <th>Started</th>
+                <th>Course</th>
+                <th>Topic</th>
+                <th>Duration</th>
+                <th>Source</th>
+                <th>Notes</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sv : ${sessions}">
+                <td th:text="${#temporals.format(sv.localStartedAt, 'MMM d, HH:mm')}">Nov 29 10:00</td>
+                <td th:text="${sv.session.course.name}">Course</td>
+                <td th:text="${sv.session.topic != null ? sv.session.topic.title : '—'}">—</td>
+                <td th:text="${sv.formattedDuration}">30m</td>
+                <td><span class="badge badge-muted" th:text="${sv.session.source}">MANUAL</span></td>
+                <td class="text-muted text-sm" th:text="${sv.session.notes != null ? sv.session.notes : ''}"></td>
+                <td>
+                    <form th:action="@{/study/session/{id}/delete(id=${sv.session.id})}" method="post"
+                          class="inline-form">
+                        <button type="submit" class="btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

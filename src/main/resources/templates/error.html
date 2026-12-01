@@ -3,13 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Error - Course Progress Tracking System</title>
+    <title>Error – Course Progress Tracker</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
-<main class="container">
-    <h1>Something went wrong</h1>
-    <p th:text="${errorMessage} ?: 'An unexpected error occurred.'">An unexpected error occurred.</p>
-</main>
+<body class="auth-page">
+<div class="auth-card" style="text-align:center">
+    <div style="font-size:3rem; margin-bottom:1rem">⚠️</div>
+    <h1 class="auth-title">Something went wrong</h1>
+    <p class="auth-subtitle"
+       th:if="${errorMessage == null and status == 403}">
+        Your form security token was missing or expired. Please go back, refresh the page, and try again.
+    </p>
+    <p class="auth-subtitle"
+       th:unless="${errorMessage == null and status == 403}"
+       th:text="${errorMessage} ?: 'An unexpected error occurred.'">
+        An unexpected error occurred.
+    </p>
+    <a href="/" class="btn-primary" style="margin-top:1.5rem; display:inline-flex">← Go to Dashboard</a>
+</div>
 </body>
 </html>

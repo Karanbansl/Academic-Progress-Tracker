@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goals &amp; Streaks – Course Progress Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar('goals')}"></div>
+
+<main class="app-layout">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Goals &amp; Streaks</h1>
+            <p class="page-subtitle">Set weekly targets and track your consistency</p>
+        </div>
+    </div>
+
+    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
+
+    <!-- Weekly Goal Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🎯 Weekly Study Goal</h2>
+            <span class="text-muted text-sm"
+                  th:text="'Week: ' + ${weeklySummary.weekStart} + ' → ' + ${weeklySummary.weekEnd}"></span>
+        </div>
+
+        <div th:if="${weeklySummary.goalSet}" style="margin-bottom:1.25rem">
+            <div class="progress-header">
+                <span th:text="${weeklySummary.actualMinutes} + ' / ' + ${weeklySummary.targetMinutes} + ' min'"></span>
+                <strong th:text="${weeklySummary.completionPercent} + '%'">0%</strong>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" th:style="'width: ' + ${weeklySummary.cappedPercent} + '%'"></div>
+            </div>
+        </div>
+        <p class="empty-state" th:if="${!weeklySummary.goalSet}" style="text-align:left; padding:.5rem 0 1rem">
+            No weekly goal set yet.
+            Logged so far: <strong th:text="${weeklySummary.actualMinutes} + ' min'">0 min</strong>
+        </p>
+
+        <form th:action="@{/goals/weekly}" th:object="${weeklyGoalForm}" method="post" novalidate
+              class="inline-add-form">
+            <div class="form-group flex-1" style="max-width:280px">
+                <label for="targetMinutes">Weekly Target (minutes)</label>
+                <input id="targetMinutes" type="number" min="1" th:field="*{targetMinutes}"
+                       placeholder="e.g. 300" required>
+                <span class="field-error" th:if="${#fields.hasErrors('targetMinutes')}"
+                      th:errors="*{targetMinutes}"></span>
+            </div>
+            <div class="form-group" style="align-self:flex-end">
+                <button type="submit" class="btn-primary">Save Goal</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Streak Stats -->
+    <div class="stats-grid" style="margin-bottom:1.5rem">
+        <div class="stat-card card-green">
+            <span class="stat-label">Current Streak</span>
+            <span class="stat-value green" th:text="${streakSummary.currentStreak} + 'd'">0d</span>
+            <span class="stat-sub" th:text="${streakSummary.studiedToday ? '✅ Qualified today' : '⏳ Not yet today'}" ></span>
+        </div>
+        <div class="stat-card card-blue">
+            <span class="stat-label">Longest Streak</span>
+            <span class="stat-value blue" th:text="${streakSummary.longestStreak} + 'd'">0d</span>
+            <span class="stat-sub">personal best</span>
+        </div>
+        <div class="stat-card card-cyan">
+            <span class="stat-label">Studied Today</span>
+            <span class="stat-value cyan" th:text="${streakSummary.studiedToday ? 'Yes ✓' : 'No'}">No</span>
+            <span class="stat-sub">minimum threshold met</span>
+        </div>
+    </div>
+
+    <!-- 28-Day Activity Calendar -->
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:.75rem">📅 Last 28 Days Activity</h2>
+        <div style="display:flex; gap:.4rem; align-items:center; margin-bottom:.75rem; font-size:.78rem; color:var(--color-text-muted)">
+            <span>Less</span>
+            <span style="width:16px;height:16px;border-radius:3px;background:var(--color-surface-3);display:inline-block"></span>
+            <span style="width:16px;height:16px;border-radius:3px;background:rgba(52,211,153,.2);display:inline-block"></span>
+            <span style="width:16px;height:16px;border-radius:3px;background:rgba(52,211,153,.5);display:inline-block"></span>
+            <span style="width:16px;height:16px;border-radius:3px;background:var(--color-success);display:inline-block"></span>
+            <span>More</span>
+        </div>
+        <div class="activity-grid">
+            <div th:each="day : ${streakSummary.calendarDays}"
+                 class="activity-cell"
+                 th:classappend="'level-' + ${day.level}"
+                 th:title="${day.date + ': ' + day.totalMinutes + 'm'}">
+                <span class="activity-date" th:text="${#temporals.format(day.date, 'dd')}">01</span>
+                <span class="activity-mins" th:text="${day.totalMinutes + 'm'}">0m</span>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
