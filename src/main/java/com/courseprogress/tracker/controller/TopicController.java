@@ -1,7 +1,6 @@
 package com.courseprogress.tracker.controller;
 
 import com.courseprogress.tracker.dto.TopicForm;
-import com.courseprogress.tracker.entity.Topic;
 import com.courseprogress.tracker.entity.TopicStatus;
 import com.courseprogress.tracker.service.ModuleService;
 import com.courseprogress.tracker.service.TopicService;
@@ -50,8 +49,7 @@ public class TopicController {
             BindingResult bindingResult,
             RedirectAttributes redirectAttributes
     ) {
-        Topic existing = topicService.getTopic(topicId);
-        Long courseId = existing.getModule().getCourse().getId();
+        Long courseId = topicService.getCourseIdForTopic(topicId);
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Topic title is required and weight (if set) must be greater than 0.");

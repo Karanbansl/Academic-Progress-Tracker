@@ -31,6 +31,15 @@ public class TopicService {
                 .orElseThrow(() -> new ResourceNotFoundException("Topic not found: " + topicId));
     }
 
+    /**
+     * Resolves the owning course id inside a transaction; Topic.module is lazy and
+     * open-in-view is disabled, so callers must not navigate the association themselves.
+     */
+    @Transactional(readOnly = true)
+    public Long getCourseIdForTopic(Long topicId) {
+        return getTopic(topicId).getModule().getCourse().getId();
+    }
+
     @EvictAnalyticsCaches
     @Transactional
     public Topic createTopic(Long moduleId, TopicForm form) {

@@ -1,6 +1,7 @@
 package com.courseprogress.tracker.service;
 
 import com.courseprogress.tracker.config.CacheConfig;
+import com.courseprogress.tracker.config.DashboardCacheRefresher;
 import com.courseprogress.tracker.dto.CourseForm;
 import com.courseprogress.tracker.dto.DashboardSummary;
 import com.courseprogress.tracker.dto.ManualSessionForm;
@@ -65,6 +66,9 @@ class CacheInvalidationTest {
 
     @Autowired
     private CacheManager cacheManager;
+
+    @Autowired
+    private DashboardCacheRefresher dashboardCacheRefresher;
 
     @Autowired
     private WeeklyGoalRepository weeklyGoalRepository;
@@ -141,5 +145,17 @@ class CacheInvalidationTest {
         assertThat(updated.totalStudyMinutes()).isEqualTo(45);
         assertThat(updated.weeklyGoal().goalSet()).isTrue();
         assertThat(updated.weeklyGoal().targetMinutes()).isEqualTo(90);
+    }
+
+    @Test
+    void scheduledRefreshEvictsDashboardCacheForTimeDependentData() {
+        dashboardService.getDashboardSummary();
+        Cache dashCache = cacheManager.getCache(CacheConfig.DASHBOARD_CACHE);
+        assertThat(dashCache).isNotNull();
+        assertThat(dashCache.get(org.springframework.cache.interceptor.SimpleKey.EMPTY)).isNotNull();
+
+        dashboardCacheRefresher.evictDashboardCache();
+
+        assertThat(dashCache.get(org.springframework.cache.interceptor.SimpleKey.EMPTY)).isNull();
     }
 }

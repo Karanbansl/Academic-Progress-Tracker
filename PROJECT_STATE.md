@@ -219,6 +219,12 @@ Completed in Milestone 9:
 -   Verified `./mvnw clean package -Dspring.profiles.active=test`: 72/72 tests passing and executable JAR built (`target/tracker-0.0.1-SNAPSHOT.jar`).
 -   Verified clean local startup of the packaged JAR against PostgreSQL (`http://127.0.0.1:8080/actuator/health` returned `{"groups":["liveness","readiness"],"status":"UP"}`).
 
+Post-milestone fix (2026-12-01):
+-   Fixed stale dashboard cache: `dashboardSummary` holds time-dependent data (overdue/upcoming tasks, today's streak, current week goal, 7-day chart) but had no expiry. Added `DashboardCacheRefresher` (`@EnableScheduling` + `@Scheduled` `@CacheEvict`) that evicts it every `app.cache.dashboard-refresh-ms` (default 60000 ms). No new dependency.
+-   Added `CacheInvalidationTest.scheduledRefreshEvictsDashboardCacheForTimeDependentData`. Full suite: 74/74 passing (run against a disposable PostgreSQL container).
+-   Fixed "unexpected error" page when saving a topic edit (e.g. setting a weight): `TopicController.updateTopic` navigated lazy `Topic.module.course` outside a transaction (`open-in-view: false`) → `LazyInitializationException`. Added `TopicService.getCourseIdForTopic` (transactional) and non-transactional regression `TopicControllerTest`. Full suite: 75/75 passing (disposable PostgreSQL container).
+-   Known risk (not changed): integration tests call `deleteAll()` and `application-test.yml` points at the same `course_tracker` database used for local runs, so running tests wipes local app data.
+
 Not yet started:
 -   None (all planned milestones 0–9 are complete).
 
